@@ -9,7 +9,7 @@ export const rp=n=>(n<0?'−':'')+'Rp'+amount(Math.abs(n))
 export const fmt=(date)=>new Date(date+'T12:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})
 export const uid=()=>crypto.randomUUID().slice(0,12)
 export function empty(name){
- return {version:1,name,products:[],people:[],orders:[],events:[],tasks:{},appointments:[],entries:[],bank:[],accounts:['Kas','BCA'],next:1049}
+ return {version:1,example:false,name,products:[],people:[],orders:[],events:[],tasks:{},appointments:[],entries:[],bank:[],accounts:['Kas','BCA'],next:1049}
 }
 export function log(d,title,info,extra={}){
  d.events.unshift({id:uid(),date:day(),time:new Date().toTimeString().slice(0,5),title,info,...extra})
@@ -62,7 +62,7 @@ export function reconcile(d,bankId,entryId){
  b.match=e.id;log(d,'Rekonsiliasi',b.title+' · '+e.title)
 }
 export function demo(){
- const d=empty('Toko Sinar Jaya')
+ const d=empty('Toko Sinar Jaya');d.example=true
  d.people=['Toko Melati','Kedai Nusa','Toko Sejahtera','Kopi Pagi','CV Maju Jaya','Ruang Seduh','PT Bumi Kopi','PT Kopi Sejahtera','CV Agro Lestari','PT Nusantara Teh'].map((name,i)=>({id:'c'+i,name,buy:i>=6,city:['Pekanbaru','Dumai','Siak'][i%3],contact:'',lead:2+i%3}))
  d.products=['Kopi Arabika 250 g','Kopi Robusta 1 kg','Kopi Liberika','Kopi House Blend','Teh Hitam','Teh Hijau','Teh Oolong','Teh Melati','Gula Aren'].map((name,i)=>({id:'p'+i,name,stock:[12,84,51,32,40,8,58,39,62][i],min:15,cost:30000+i*5000,price:50000+i*7000,vendor:'c'+(i<4?6+i%3:9)}))
  post(d,'BCA',21500000,'Saldo awal','Modal','',shift(-40))
@@ -75,7 +75,7 @@ export function demo(){
  for(let i=0;i<8;i++){
  const buy=i===3||i===4
  const id=order(d,buy,buy?'c'+(6+i%3):'c'+(7-i)%6,[{product:'p'+(7-i),qty:i===7?69:i+2,price:i===7?50000:45000+i*10000}],shift(i===7?-3:i-1))
- const o=d.orders[0];o.date=shift(-17+i);o.done=i<4||i===7
+ const o=d.orders[0];o.stage=i===6?1:0;o.date=shift(-17+i);o.done=i<4||i===7
  d.events[0].date=o.date
  if(i<4||i===7){
  pay(d,id,i===7?1050000:o.total,'BCA')
@@ -84,6 +84,12 @@ export function demo(){
  }
  d.bank=d.entries.filter(e=>e.account==='BCA').slice(0,6).map((e,i)=>({...e,id:uid(),title:'Mutasi '+e.title,match:i>1?e.id:''}))
  d.appointments=[{id:uid(),date:day(),time:'10:30',title:'Cek stok gudang'},{id:uid(),date:shift(2),time:'14:00',title:'Temu pemasok'}]
- d.events.sort((a,b)=>b.date.localeCompare(a.date))
+ for(const [i,stage] of [[0,2],[2,0],[3,1],[6,2],[7,0]]){
+ const id=order(d,false,'c'+i%6,[{product:'p'+i,qty:i+1,price:d.products[i].price}],shift(i+1))
+ d.orders[0].stage=stage
+}
+order(d,true,'c6',[{product:'p0',qty:60,price:30000}],shift(2))
+d.orders.sort((a,b)=>Number(b.id==='INV-1048')-Number(a.id==='INV-1048'))
+d.events.sort((a,b)=>b.date.localeCompare(a.date))
  return d
 }

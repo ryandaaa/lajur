@@ -122,3 +122,14 @@ label input,label select{margin-top:6px}
 .ledger{grid-template-columns:1fr 1fr;font-size:12px}
 }
 @media print{aside,.tabs,.finance>.bar,.reports>section:first-child,.reports input,.drag,.toast{display:none}.shell,.paper{display:block;height:auto;overflow:visible}.reports{display:block;border:none}.reports>section+section{border:none;padding:0}}
+.board{display:grid;grid-template-columns:repeat(4,minmax(136px,1fr));gap:9px;overflow:auto;padding-bottom:12px}
+.board>div{background:var(--tint);padding:7px;border-radius:10px}
+.board>div>.row{padding:5px}
+.board button{display:grid;gap:6px;margin:9px 0;width:100%;border:1px solid var(--line);background:var(--paper);box-shadow:0 2px 3px #00000004;overflow-wrap:anywhere}
+.board button.sel{background:var(--wash);border-color:var(--green)}
+.board button:hover{border-color:var(--green)}
+.stack .row{overflow-wrap:anywhere}
+.company small{font-size:10px;color:var(--green)}
+.compact .group{display:none}
+aside footer{padding-top:5px;border-top:1px solid var(--line)}
+@media(max-width:760px){.compact aside{display:none}.hamb:hover{background:var(--bg)}.row{flex-wrap:wrap}.row>input{flex:1;min-width:100px}.calendar small{color:transparent}.stack .row>button{max-width:100%}}

@@ -1,13 +1,14 @@
 <script setup>
 import Editor from './Editor.vue'
-import {ref,computed,nextTick} from 'vue'
+import {ref,computed,nextTick,watch} from 'vue'
 import {ChevronsUpDown,ChevronDown,Search,Plus,X,Menu,Sun,Moon,PanelLeft} from 'lucide-vue-next'
 import {names,icons,groups,prefs,page,go,mobile,toast,focusId} from './ui'
 import Workspace from './Workspace.vue'
 import Account from './Account.vue'
-import {company,count} from './state'
+import {company,count,db} from './state'
 const palette=ref(),settings=ref(),q=ref(''),input=ref(),compact=ref(false),index=ref(0)
 const results=computed(()=>names.map((label,i)=>({label,i})).filter(x=>x.label.toLowerCase().includes(q.value.toLowerCase())))
+watch(page,()=>nextTick(()=>document.querySelector('.chosen')?.scrollIntoView({block:'nearest',inline:'nearest'})),{immediate:true})
 function search(){q.value='';index.value=0;palette.value.showModal();nextTick(()=>input.value.focus())}
 function close(i){prefs.tabs.splice(prefs.tabs.indexOf(i),1);if(i===page.value)go(prefs.tabs.at(-1)??0)}
 function width(x){prefs.width=Math.max(218,Math.min(360,x))}
@@ -20,8 +21,8 @@ window.onkeydown=e=>{
 <div class="shell" :class="{dark:prefs.dark,compact,open:mobile}" :style="{'--width':prefs.width+'px'}">
 <div v-if="mobile" class="shade" @click="mobile=false"></div>
 <aside>
-<header class="row"><button class="brand" @click="compact=!compact" aria-label="Ubah sidebar"><img src="/l.svg" width="25"><b>Lajur</b></button><button class="collapse" @click="compact=!compact;mobile=false" title="Tutup sidebar"><PanelLeft/></button></header>
-<button class="field company" @click="settings.showModal()" :title="company"><span>{{company}}</span><ChevronsUpDown/></button>
+<header class="row"><button class="brand" @click="compact=!compact;mobile=false" aria-label="Ubah sidebar"><img src="/l.svg" width="25"><b>Lajur</b></button><button class="collapse" @click="compact=!compact;mobile=false" title="Tutup sidebar"><PanelLeft/></button></header>
+<button class="field company" @click="settings.showModal()" :title="company"><span>{{company}}</span><small v-if="db.example">Demo</small><ChevronsUpDown/></button>
 <button class="field muted" @click="search" title="Cari menu"><Search/><span>Cari menu</span><kbd>Ctrl K</kbd></button>
 <nav>
 <section v-for="(group,key) in groups" :key="key">
@@ -29,11 +30,11 @@ window.onkeydown=e=>{
 <template v-for="(name,i) in names" :key="i">
 <button v-if="i>=+key&&i<({0:3,3:5,5:10,10:14}[key])&&(!prefs.fold[key]||compact)" :title="name" :class="{active:i===page}" @click="go(i)"><component :is="icons[i]"/><span>{{name}}</span><small v-if="i===0&&count">{{count}}</small></button>
 </template></section></nav>
-<footer class="row"><button @click="settings.showModal()" title="Pengaturan"><span class="avatar"></span><b>{{company==='Toko Sinar Jaya'?'Dina Putri':'Pemilik'}}</b></button><button @click="prefs.dark=!prefs.dark" title="Ganti tema"><Sun v-if="prefs.dark"/><Moon v-else/></button></footer>
+<footer class="row"><button @click="settings.showModal()" title="Pengaturan"><span class="avatar"></span><b>{{db.example?'Dina Putri':'Pemilik'}}</b></button><button @click="prefs.dark=!prefs.dark" title="Ganti tema"><Sun v-if="prefs.dark"/><Moon v-else/></button></footer>
 <div class="drag" role="separator" tabindex="0" aria-label="Lebar sidebar" @dblclick="width(241)" @keydown.left="width(prefs.width-10)" @keydown.right="width(prefs.width+10)" @pointerdown="$event.target.setPointerCapture($event.pointerId)" @pointermove="e=>e.target.hasPointerCapture(e.pointerId)&&width(e.clientX)"></div>
 </aside>
 <main>
-<div class="tabs"><button class="hamb" aria-label="Menu" @click="mobile=true;compact=false"><Menu/></button>
+<div class="tabs" @wheel="e=>{if(e.deltaY)e.currentTarget.scrollLeft+=e.deltaY}"><button class="hamb" aria-label="Menu" @click="mobile=true;compact=false"><Menu/></button>
 <div class="tab" v-for="i in prefs.tabs" :key="i" :class="{chosen:page===i}"><button @click="go(i)">{{names[i]}}</button><button class="x" v-if="prefs.tabs.length>1" @click="close(i)" :aria-label="'Tutup '+names[i]"><X/></button></div>
 <button title="Buka tab" @click="search"><Plus/></button></div>
 <div class="paper"><Workspace :key="page+':'+focusId"/></div>

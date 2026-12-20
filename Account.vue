@@ -15,7 +15,7 @@ async function restore(e){
 }
 </script>
 <template><div class="pad stack"><div class="row"><h2>Pengaturan usaha</h2><button @click="emit('close')">Tutup</button></div>
-<p>Data hanya tersimpan di browser ini. Simpan cadangan sebelum menghapus data situs atau berpindah perangkat.</p>
+<p v-if="db.example" class="warning">Mode demo. Untuk data asli, isi nama usaha lalu pilih Mulai kosong.</p><p>Data hanya tersimpan di browser ini. Simpan cadangan sebelum menghapus data situs atau berpindah perangkat.</p>
 <label>Nama usaha<input v-model.trim="name" maxlength="50"></label><button class="primary" :disabled="!name" @click="save(d=>d.name=name)&&emit('close')">Ganti nama</button>
 <button class="btn" @click="download(JSON.stringify(db),'Lajur-'+day()+'.json')">Unduh cadangan JSON</button>
 <label>Pulihkan cadangan<input type="file" accept=".json" @change="restore"></label>

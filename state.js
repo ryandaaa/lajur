@@ -4,6 +4,7 @@ import {notify} from './ui'
 const key='lajur-v1'
 let snapshot=localStorage.getItem(key)
 export const db=reactive(snapshot?JSON.parse(snapshot):demo())
+if(!snapshot){try{const initial=JSON.stringify(db);localStorage.setItem(key,initial);snapshot=initial}catch{notify('Tidak bisa menyimpan data di browser ini.')}}
 export const company=computed(()=>db.name),tick=ref(0)
 export function save(fn){
  const copy=JSON.parse(JSON.stringify(db))

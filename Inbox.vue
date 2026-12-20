@@ -10,6 +10,7 @@ import {payment,form,newOrder} from './actions'
 const tab=ref(0),selected=ref(''),show=ref(false),closed=ref(false),late=page.value===3
 const list=computed(()=>tasks.value.filter(t=>!late||t.target===3).filter(t=>tab.value===2?t.until>day():!(t.until>day())&&(!tab.value||t.mine)))
 const task=computed(()=>list.value.find(t=>t.id===selected.value)||list.value[0])
+watch(task,x=>{if(!x)show.value=false})
 const o=computed(()=>db.orders.find(x=>x.id===(task.value?.key||task.value?.id)))
 const product=computed(()=>db.products.find(x=>x.id===task.value?.id))
 function pick(t){selected.value=t.id;show.value=true;closed.value=false}
