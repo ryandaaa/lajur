@@ -1,4 +1,5 @@
 <script setup>
+import Editor from './Editor.vue'
 import {ref,computed,nextTick} from 'vue'
 import {ChevronsUpDown,ChevronDown,Search,Plus,X,Menu,Sun,Moon,PanelLeft} from 'lucide-vue-next'
 import {names,icons,groups,prefs,page,go,mobile,toast,focusId} from './ui'
@@ -39,6 +40,6 @@ window.onkeydown=e=>{
 </main>
 <dialog ref="palette" @click.self="palette.close()"><div class="pad"><input ref="input" v-model="q" placeholder="Cari menu…" @input="index=0" @keydown.down.prevent="index=Math.min(index+1,results.length-1)" @keydown.up.prevent="index=Math.max(0,index-1)" @keydown.enter="results[index]&&(go(results[index].i),palette.close())">
 <button v-for="(x,j) in results" :key="x.i" class="option" :class="{sel:j===index}" @click="go(x.i);palette.close()"><component :is="icons[x.i]"/>{{x.label}}</button><p v-if="!results.length">Menu tidak ditemukan.</p></div></dialog>
-<dialog ref="settings"><Account @close="settings.close()"/></dialog>
+<Editor/><dialog ref="settings"><Account @close="settings.close()"/></dialog>
 <div class="toast" role="status" v-if="toast" :key="toast">{{toast}}</div>
 </div></template>
