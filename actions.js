@@ -28,6 +28,17 @@ export function form(
 }
 export async function commit() {
   const m = modal.value;
+  const missing = Object.entries(m.fields).find(
+    ([k, [, type]]) =>
+      typeof type === 'string' &&
+      type !== 'optional' &&
+      !String(m.values[k] ?? '').trim(),
+  );
+  if (missing) {
+    m.error = 'Lengkapi kolom ' + missing[1][0].toLowerCase() + '.';
+    return;
+  }
+  m.error = '';
   if (await save({ ...m.submit, v: m.values, lines: m.lines })) {
     modal.value = null;
     notify('Perubahan disimpan');
@@ -113,21 +124,12 @@ export function payment(o) {
   );
 }
 export async function deliver(o) {
-  if (
-    confirm(
-      (o.buy ? 'Terima barang dan tambah' : 'Kirim pesanan dan kurangi') +
-        ' stok untuk ' +
-        o.id +
-        '?',
-    ) &&
-    (await save({ op: 'deliver', id: o.id }))
-  )
-    notify('Stok diperbarui');
+  if (await save({ op: 'deliver', id: o.id })) notify('Stok diperbarui');
 }
 export function cash(account, transfer = false) {
   const list = db.accounts.filter((x) => x !== account);
   form(
-    transfer ? 'Transfer dari ' + account : 'Transaksi · ' + account,
+    transfer ? 'Transfer dari ' + account : 'Transaksi ' + account,
     {
       type: transfer
         ? ['Tujuan', list.map((x) => [x, x])]

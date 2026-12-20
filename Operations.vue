@@ -1,10 +1,11 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { db, person, save } from './state';
-import { go, page, names, focusId, notify } from './ui';
+import { go, page, names, focusId, notify, rememberTab } from './ui';
 import { rp, fmt, day, log } from './model';
 import { newOrder, product, contact, deliver, payment } from './actions';
-import { Plus, X, ChevronRight } from 'lucide-vue-next';
+import { Plus, X, ChevronRight, ArrowRight } from 'lucide-vue-next';
+import Select from './Select.vue';
 const n = page.value,
   stock = [4, 7].includes(n),
   contacts = n >= 8,
@@ -22,6 +23,7 @@ const options = stock
   : contacts
     ? ['Semua', 'Belum lunas']
     : ['Semua', 'Belum diproses', 'Belum lunas', 'Selesai'];
+const filterOptions = options.map((o, i) => [i, o]);
 const orders = (p) => db.orders.filter((o) => o.party === p);
 const balance = (p) => orders(p).reduce((s, o) => s + o.total - o.paid, 0);
 const list = computed(() =>
@@ -50,6 +52,7 @@ const current = computed(
   () => list.value.find((x) => x.id === id.value) || list.value[0],
 );
 const show = ref(!!focusId.value && !!list.value.length);
+rememberTab({ q, filter, id, board, show });
 watch(current, (x) => {
   if (!x) show.value = false;
 });
@@ -108,13 +111,11 @@ const related = computed(() =>
         </button>
       </div>
       <div class="row">
-        <input v-model="q" placeholder="Cari…" aria-label="Cari" /><select
-          style="width: auto"
+        <input v-model="q" placeholder="Cari" aria-label="Cari" /><Select
           v-model="filter"
-          aria-label="Filter"
-        >
-          <option v-for="(o, i) in options" :value="i">{{ o }}</option>
-        </select>
+          :options="filterOptions"
+          label="Filter"
+        />
       </div>
       <div v-if="n === 5" class="switch">
         <button :class="{ under: board }" @click="board = true">Papan</button
@@ -268,12 +269,14 @@ const related = computed(() =>
           v-for="e in db.events.filter((e) => e.product === current.id)"
           class="row"
         >
-          <small>{{ fmt(e.date) }}</small>{{ e.before }} → {{ e.after }}
+          <small>{{ fmt(e.date) }}</small>{{ e.before }}
+          <ArrowRight class="inline-icon" aria-hidden="true" />
+          {{ e.after }}
         </div>
       </template>
       <template v-else-if="contacts">
         <p>
-          {{ current.city }} · {{ current.contact || 'Kontak belum diisi' }}
+          {{ current.city }}, {{ current.contact || 'Kontak belum diisi' }}
         </p>
         <p v-if="buy">Waktu pasok {{ current.lead }} hari</p>
         <div>
@@ -312,12 +315,14 @@ const related = computed(() =>
           {{ person(current.party) }}<ChevronRight />
         </button>
         <p>
-          {{ buy ? 'Rencana penerimaan' : 'Jatuh tempo' }} ·
+          {{ buy ? 'Rencana penerimaan' : 'Jatuh tempo' }},
           {{ fmt(current.due) }}
         </p>
         <div class="row line" v-for="l in current.items">
           <div>
-            {{ l.name }}<br /><small>{{ l.qty }} × {{ rp(l.price) }}</small>
+            {{ l.name }}<br /><small
+              >{{ l.qty }} pcs, {{ rp(l.price) }} per pcs</small
+            >
           </div>
           {{ rp(l.qty * l.price) }}
         </div>

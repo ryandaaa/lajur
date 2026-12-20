@@ -1,7 +1,43 @@
+// Browser memakai zona waktu lokal. Server Workers berjalan dalam UTC, jadi
+// worker mengisi clock.zone dari env.TZ agar tanggal transaksi sesuai zona usaha.
+export const clock = { zone: undefined }
+function parts(date) {
+  if (!clock.zone)
+    return {
+      y: date.getFullYear(),
+      mo: date.getMonth() + 1,
+      d: date.getDate(),
+      h: date.getHours(),
+      mi: date.getMinutes(),
+    }
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat('en-GB', {
+      timeZone: clock.zone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    })
+      .formatToParts(date)
+      .map(({ type, value }) => [type, value]),
+  )
+  return {
+    y: Number(p.year),
+    mo: Number(p.month),
+    d: Number(p.day),
+    h: Number(p.hour),
+    mi: Number(p.minute),
+  }
+}
 export function day(date = new Date()) {
-  return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
-    .map((n) => String(n).padStart(2, '0'))
-    .join('-')
+  const p = parts(date)
+  return [p.y, p.mo, p.d].map((n) => String(n).padStart(2, '0')).join('-')
+}
+const hhmm = (date = new Date()) => {
+  const p = parts(date)
+  return String(p.h).padStart(2, '0') + ':' + String(p.mi).padStart(2, '0')
 }
 export function shift(n, from = day()) {
   const d = new Date(from + 'T12:00')
@@ -38,7 +74,7 @@ export function log(d, title, info, extra = {}) {
   d.events.unshift({
     id: uid(),
     date: day(),
-    time: new Date().toTimeString().slice(0, 5),
+    time: hhmm(),
     title,
     info,
     ...extra,
@@ -55,7 +91,7 @@ export function post(d, account, value, title, type, order = '', date = day()) {
     title,
     type,
     order,
-    time: new Date().toTimeString().slice(0, 5),
+    time: hhmm(),
   })
 }
 export function order(d, buy, party, lines, due) {
@@ -146,7 +182,7 @@ export function reconcile(d, bankId, entryId) {
   )
     throw Error('Pasangan tidak cocok')
   b.match = e.id
-  log(d, 'Rekonsiliasi', b.title + ' · ' + e.title)
+  log(d, 'Rekonsiliasi', b.title + ', ' + e.title)
 }
 export function demo() {
   const d = empty('Toko Sinar Jaya')

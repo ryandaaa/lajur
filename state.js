@@ -6,17 +6,18 @@ export const db = reactive(empty('')),
   company = computed(() => db.name),
   busy = ref(false),
   tick = ref(0);
+const API = import.meta.env.VITE_API_BASE || '';
 export async function api(path, data) {
-  const r = await fetch(
-    '/api/' + path,
-    data
+  const r = await fetch(API + '/api/' + path, {
+    credentials: 'include',
+    ...(data
       ? {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(data),
         }
-      : {},
-  );
+      : {}),
+  });
   if (r.status === 401 && session.value) location.reload();
   if (!r.headers.get('content-type')?.includes('application/json'))
     throw Error('Server Lajur belum terhubung.');
@@ -63,14 +64,14 @@ export const tasks = computed(() =>
     ...late.value.map((o) => ({
       id: o.id,
       title: 'Faktur melewati jatuh tempo',
-      info: person(o.party) + ' · ' + o.id,
+      info: person(o.party) + ', ' + o.id,
       target: 3,
       urgent: true,
     })),
     ...low.value.map((p) => ({
       id: p.id,
       title: 'Stok menipis',
-      info: p.name + ' · Sisa ' + p.stock + ' pcs',
+      info: p.name + ', sisa ' + p.stock + ' pcs',
       target: 4,
       urgent: true,
     })),
@@ -80,7 +81,7 @@ export const tasks = computed(() =>
         id: 'work' + o.id,
         key: o.id,
         title: o.buy ? 'Penerimaan barang' : 'Pesanan perlu diproses',
-        info: person(o.party) + ' · ' + o.id,
+        info: person(o.party) + ', ' + o.id,
         target: o.buy ? 6 : 5,
       })),
     ...db.bank
@@ -88,7 +89,7 @@ export const tasks = computed(() =>
       .map((b) => ({
         id: b.id,
         title: 'Pembayaran belum cocok',
-        info: b.account + ' · ' + b.title,
+        info: b.account + ', ' + b.title,
         target: 12,
       })),
   ].map((t) => ({

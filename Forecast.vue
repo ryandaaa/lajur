@@ -1,9 +1,11 @@
 <script setup>
 import { computed, ref } from 'vue';
+import Select from './Select.vue';
 import { db } from './state';
 import { rp, shift, day, fmt } from './model';
 const range = ref(14),
   hover = ref(null);
+const rangeOptions = [7, 14, 30].map((n) => [n, n + ' hari']);
 const points = computed(() => {
   const rows = [];
   for (let i = -range.value; i <= range.value; i++) {
@@ -43,13 +45,15 @@ const point = computed(
   <div class="forecast">
     <div class="row">
       <h2>Proyeksi kas</h2>
-      <select aria-label="Rentang" style="width: auto" v-model.number="range">
-        <option v-for="n in [7, 14, 30]" :value="n">{{ n }} hari</option>
-      </select>
+      <Select
+        v-model="range"
+        :options="rangeOptions"
+        label="Rentang"
+      />
     </div>
     <p>
-      {{ hover === null ? 'Hari ini' : fmt(point.date) }} · {{ rp(point.lo) }}
-      {{ point.lo === point.hi ? '' : ' – ' + rp(point.hi) }}
+      {{ hover === null ? 'Hari ini' : fmt(point.date) }}, {{ rp(point.lo) }}
+      {{ point.lo === point.hi ? '' : ' sampai ' + rp(point.hi) }}
     </p>
     <svg
       viewBox="0 0 600 155"

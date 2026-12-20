@@ -1,10 +1,11 @@
 <script setup>
 import { ref, computed, watch } from 'vue';
 import { db, save } from './state';
-import { focusId, page, names, notify, download } from './ui';
+import { focusId, page, names, notify, download, rememberTab } from './ui';
 import { rp, day, fmt, uid, log, reconcile } from './model';
 import { form, cash } from './actions';
 import Forecast from './Forecast.vue';
+import MonthField from './MonthField.vue';
 import { Plus, Download, Printer, ArrowLeftRight } from 'lucide-vue-next';
 const n = page.value,
   acct = ref(db.accounts[0]),
@@ -15,6 +16,7 @@ const n = page.value,
   entry = ref(''),
   mode = ref(false),
   query = ref('');
+rememberTab({ acct, month, index, selected, bank, mode, query });
 const total = (arr) => arr.reduce((s, e) => s + e.value, 0);
 const rows = computed(() => {
   let balance = 0;
@@ -112,7 +114,7 @@ const report = computed(() => {
   if (ix === 1 || ix === 2)
     return db.orders
       .filter((o) => o.buy === (ix === 2) && o.total > o.paid)
-      .map((o) => [o.id + ' · ' + fmt(o.due), o.total - o.paid]);
+      .map((o) => [o.id + ', ' + fmt(o.due), o.total - o.paid]);
   if (ix === 4)
     return db.orders
       .filter(
@@ -172,7 +174,7 @@ function printPage() {
         <Plus />Mutasi bank
       </button>
       <div class="row wrap" v-if="n === 13">
-        <button class="btn" @click="printPage"><Printer />Cetak / PDF</button
+        <button class="btn" @click="printPage"><Printer />Cetak PDF</button
         ><button class="primary" @click="csv"><Download />CSV</button>
       </div>
     </div>
@@ -199,12 +201,10 @@ function printPage() {
       <div class="books">
         <section>
           <div class="row">
-            <input placeholder="Cari transaksi…" v-model="query" /><input
-              type="month"
+            <input placeholder="Cari transaksi" v-model="query" /><MonthField
               v-if="n === 10"
-              style="width: 175px"
               v-model="month"
-              aria-label="Bulan jurnal"
+              label="Bulan jurnal"
             />
           </div>
           <div class="row muted lineTitle">
@@ -233,9 +233,9 @@ function printPage() {
         </section>
         <section class="stack" v-if="item">
           <h2>Rincian transaksi</h2>
-          <p>{{ item.title }} · {{ fmt(item.date) }}</p>
+          <p>{{ item.title }}, {{ fmt(item.date) }}</p>
           <div class="big">{{ rp(item.value) }}</div>
-          <small>{{ item.account }} · {{ item.type }}</small>
+          <small>{{ item.account }}, {{ item.type }}</small>
           <template v-if="invoice"
             ><div v-for="l in invoice.items">
               <div class="row">
@@ -276,7 +276,7 @@ function printPage() {
           >
             <div>
               {{ x.title }}<br /><small
-                >{{ fmt(x.date) }} · {{ x.account }}</small
+                >{{ fmt(x.date) }}, {{ x.account }}</small
               >
             </div>
             <b>{{ rp(x.value) }}</b>
@@ -317,16 +317,14 @@ function printPage() {
       <section class="stack">
         <div class="row wrap">
           <h2>{{ title }}</h2>
-          <input
+          <MonthField
             v-if="[0, 4, 5].includes(index)"
-            type="month"
             v-model="month"
-            aria-label="Bulan laporan"
-            style="width: auto"
+            label="Bulan laporan"
           />
         </div>
         <p>
-          {{ db.name }} ·
+          {{ db.name }},
           {{ [0, 4, 5].includes(index) ? month || 'Semua bulan' : fmt(day()) }}
         </p>
         <small>{{

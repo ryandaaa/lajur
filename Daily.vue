@@ -2,9 +2,9 @@
 import { computed, ref } from 'vue';
 import { day, fmt, shift, uid, log } from './model';
 import { db, person } from './state';
-import { go, page } from './ui';
+import { go, page, rememberTab } from './ui';
 import { form } from './actions';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-vue-next';
+import { ChevronLeft, ChevronRight, Plus, ArrowRight } from 'lucide-vue-next';
 import Timeline from './Timeline.vue';
 const date = ref(day()),
   month = computed(() => date.value.slice(0, 7)),
@@ -23,7 +23,7 @@ const agenda = computed(() =>
       .map((o) => ({
         date: o.due,
         time: '',
-        title: o.id + ' · ' + person(o.party),
+        title: o.id + ', ' + person(o.party),
         order: o,
       })),
   ].sort((a, b) => a.time.localeCompare(b.time)),
@@ -56,6 +56,7 @@ const id = ref(''),
     () => events.value.find((x) => x.id === id.value) || events.value[0],
   );
 const show = ref(false);
+rememberTab({ date, q, id, show });
 </script>
 <template>
   <div class="split" :class="{ show }">
@@ -104,7 +105,7 @@ const show = ref(false);
     </section>
     <section class="pad" v-else>
       <div class="bar"><h1>Aktivitas</h1></div>
-      <input placeholder="Cari aktivitas…" v-model="q" />
+      <input placeholder="Cari aktivitas" v-model="q" />
       <button
         class="task"
         v-for="e in events"
@@ -132,7 +133,7 @@ const show = ref(false);
           >
             {{ e.title }}
           </button>
-          <div class="line" v-else>{{ e.time }} · {{ e.title }}</div></template
+          <div class="line" v-else>{{ e.time }}, {{ e.title }}</div></template
         >
         <p v-if="!agenda.some((a) => a.date === date)">Belum ada agenda.</p>
         <button class="btn" @click="add">Tambah agenda</button></template
@@ -141,7 +142,9 @@ const show = ref(false);
         ><h2>{{ active.title }}</h2>
         <Timeline :events="[active]" />
         <p v-if="active.before != null">
-          Stok {{ active.before }} → {{ active.after }}
+          Stok {{ active.before }}
+          <ArrowRight class="inline-icon" aria-hidden="true" />
+          {{ active.after }}
         </p>
         <button
           class="btn"

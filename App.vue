@@ -1,6 +1,8 @@
 <script setup>
 import Editor from './Editor.vue';
-import { ref, computed, nextTick, watch } from 'vue';
+import Workspace from './Workspace.vue';
+import Account from './Account.vue';
+import { ref, computed, nextTick, watch, provide } from 'vue';
 import {
   ChevronsUpDown,
   ChevronDown,
@@ -11,6 +13,7 @@ import {
   Sun,
   Moon,
   PanelLeft,
+  User,
 } from 'lucide-vue-next';
 import {
   names,
@@ -22,21 +25,21 @@ import {
   mobile,
   toast,
   focusId,
+  settingsOpen,
 } from './ui';
-import Workspace from './Workspace.vue';
-import Account from './Account.vue';
 import { company, count, db, session } from './state';
-const palette = ref(),
-  settings = ref(),
-  q = ref(''),
-  input = ref(),
+import { modal } from './actions';
+const tabMemory = new Map();
+provide('tabMemory', tabMemory);
+const search = ref(),
   compact = ref(false),
-  index = ref(0);
-const results = computed(() =>
-  names
+  q = ref('');
+const results = computed(() => {
+  const s = q.value.trim().toLowerCase();
+  return names
     .map((label, i) => ({ label, i }))
-    .filter((x) => x.label.toLowerCase().includes(q.value.toLowerCase())),
-);
+    .filter((x) => x.label.toLowerCase().includes(s));
+});
 watch(
   page,
   () =>
@@ -47,14 +50,20 @@ watch(
     ),
   { immediate: true },
 );
-function search() {
-  if (document.querySelector('dialog[open]')) return;
+// Formulir tertutup saat pindah halaman. Sinkron agar formulir yang dibuka
+// setelah go() tidak ikut tertutup.
+watch(page, () => (modal.value = null), { flush: 'sync' });
+function open(i) {
+  go(i);
   q.value = '';
-  index.value = 0;
-  palette.value.showModal();
-  nextTick(() => input.value.focus());
+}
+function focusSearch() {
+  compact.value = false;
+  if (matchMedia('(max-width: 900px)').matches) mobile.value = true;
+  nextTick(() => search.value?.focus());
 }
 function close(i) {
+  tabMemory.delete(i);
   prefs.tabs.splice(prefs.tabs.indexOf(i), 1);
   if (i === page.value) go(prefs.tabs.at(-1) ?? 0);
 }
@@ -64,7 +73,7 @@ function width(x) {
 window.onkeydown = (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault();
-    search();
+    focusSearch();
   }
   if (e.key === 'Escape') mobile.value = false;
 };
@@ -88,11 +97,12 @@ window.onkeydown = (e) => {
         >
           <img src="/l.svg" width="25" /><b>Lajur</b></button
         ><button
-          class="collapse"
+          class="collapse icon"
           @click="
             compact = !compact;
             mobile = false;
           "
+          aria-label="Tutup sidebar"
           title="Tutup sidebar"
         >
           <PanelLeft />
@@ -102,46 +112,81 @@ window.onkeydown = (e) => {
         class="field company"
         @click="
           mobile = false;
-          settings.showModal();
+          settingsOpen = true;
         "
         :title="company"
       >
         <span>{{ company }}</span><small v-if="db.example">Demo</small
         ><ChevronsUpDown />
       </button>
-      <button class="field muted" @click="search" title="Cari menu">
-        <Search /><span>Cari menu</span><kbd>Ctrl K</kbd>
-      </button>
+      <label class="field search">
+        <Search aria-hidden="true" />
+        <input
+          ref="search"
+          v-model="q"
+          placeholder="Cari menu"
+          aria-label="Cari menu"
+          @keydown.enter="results[0] && open(results[0].i)"
+          @keydown.esc="q = ''"
+        />
+      </label>
       <nav>
-        <section v-for="(group, key) in groups" :key="key">
-          <button class="group" @click="prefs.fold[key] = !prefs.fold[key]">
-            {{ group
-            }}<ChevronDown
-              :style="{ transform: prefs.fold[key] ? 'rotate(-90deg)' : '' }"
-            />
+        <template v-if="q.trim()">
+          <button
+            v-for="x in results"
+            :key="x.i"
+            :class="{ active: x.i === page }"
+            @click="open(x.i)"
+          >
+            <component :is="icons[x.i]" /><span>{{ x.label }}</span>
           </button>
-          <template v-for="(name, i) in names" :key="i">
-            <button
-              v-if="
-                i >= +key &&
-                i < { 0: 3, 3: 5, 5: 10, 10: 14 }[key] &&
-                (!prefs.fold[key] || compact)
-              "
-              :title="name"
-              :class="{ active: i === page }"
-              @click="go(i)"
-            >
-              <component :is="icons[i]" /><span>{{ name }}</span
-              ><small v-if="i === 0 && count">{{ count }}</small>
+          <p v-if="!results.length" class="muted empty-note">
+            Menu tidak ditemukan.
+          </p>
+        </template>
+        <template v-else>
+          <section v-for="(group, key) in groups" :key="key">
+            <button class="group" @click="prefs.fold[key] = !prefs.fold[key]">
+              {{ group
+              }}<ChevronDown
+                :style="{ transform: prefs.fold[key] ? 'rotate(-90deg)' : '' }"
+              />
             </button>
-          </template>
-        </section>
+            <template v-for="(name, i) in names" :key="i">
+              <button
+                v-if="
+                  i >= +key &&
+                  i < { 0: 3, 3: 5, 5: 10, 10: 14 }[key] &&
+                  (!prefs.fold[key] || compact)
+                "
+                :title="name"
+                :class="{ active: i === page }"
+                @click="go(i)"
+              >
+                <component :is="icons[i]" /><span>{{ name }}</span
+                ><small v-if="i === 0 && count">{{ count }}</small>
+              </button>
+            </template>
+          </section>
+        </template>
       </nav>
       <footer class="row">
-        <button @click="settings.showModal()" title="Pengaturan">
-          <span class="avatar"></span
-          ><b>{{ session.owner ? 'Pemilik' : 'Staf' }}</b></button
-        ><button @click="prefs.dark = !prefs.dark" title="Ganti tema">
+        <button
+          @click="
+            mobile = false;
+            settingsOpen = true;
+          "
+          title="Pengaturan"
+          aria-label="Pengaturan"
+        >
+          <span class="avatar"><User /></span
+          ><b>{{ session.owner ? 'Pemilik' : 'Staf' }}</b>
+        </button>
+        <button
+          @click="prefs.dark = !prefs.dark"
+          title="Ganti tema"
+          aria-label="Ganti tema"
+        >
           <Sun v-if="prefs.dark" /><Moon v-else />
         </button>
       </footer>
@@ -193,42 +238,23 @@ window.onkeydown = (e) => {
             <X />
           </button>
         </div>
-        <button title="Buka tab" @click="search"><Plus /></button>
-      </div>
-      <div class="paper"><Workspace :key="page + ':' + focusId" /></div>
-    </main>
-    <dialog ref="palette" @click.self="palette.close()">
-      <div class="pad">
-        <input
-          ref="input"
-          v-model="q"
-          placeholder="Cari menu…"
-          @input="index = 0"
-          @keydown.down.prevent="
-            index = Math.max(0, Math.min(index + 1, results.length - 1))
-          "
-          @keydown.up.prevent="index = Math.max(0, index - 1)"
-          @keydown.enter="
-            results[index] && (go(results[index].i), palette.close())
-          "
-        />
-        <button
-          v-for="(x, j) in results"
-          :key="x.i"
-          class="option"
-          :class="{ sel: j === index }"
-          @click="
-            go(x.i);
-            palette.close();
-          "
-        >
-          <component :is="icons[x.i]" />{{ x.label }}
+        <button title="Cari menu" aria-label="Cari menu" @click="focusSearch">
+          <Plus />
         </button>
-        <p v-if="!results.length">Menu tidak ditemukan.</p>
       </div>
-    </dialog>
-    <Editor />
-    <dialog ref="settings"><Account @close="settings.close()" /></dialog>
-    <div class="toast" role="status" v-if="toast" :key="toast">{{ toast }}</div>
+      <div class="paper">
+        <Editor />
+        <Account v-if="settingsOpen" @close="settingsOpen = false" />
+        <div class="view" v-show="!modal && !settingsOpen">
+          <Workspace :key="page + ':' + focusId" />
+        </div>
+      </div>
+    </main>
+    <Transition name="toast">
+      <div v-if="toast" :key="toast" class="toast" role="status">
+        <span>{{ toast }}</span>
+        <span class="toast-timer" aria-hidden="true"></span>
+      </div>
+    </Transition>
   </div>
 </template>

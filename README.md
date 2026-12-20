@@ -1,6 +1,6 @@
 # Lajur
 
-Workspace UMKM berbahasa Indonesia. Vue 3 dan Vite untuk antarmuka, API HTTP Node.js 24 dan SQLite untuk penyimpanan server. Jalankan satu instance dengan disk persisten. Paket statis M7 dan Cloudflare Pages saja tidak dapat menjalankan versi ini.
+Workspace UMKM berbahasa Indonesia. Antarmuka memakai Vue 3 dan Vite. Backend berjalan di Cloudflare Workers dengan Durable Objects: satu Durable Object per usaha untuk data, dan satu Durable Object global untuk akun serta sesi. Cloudflare Pages statis saja tidak cukup, karena API perlu berjalan di Workers.
 
 ## Menjalankan
 
@@ -15,15 +15,15 @@ npm start
 
 Buka http://localhost:3000 persis seperti itu. Pilih **Daftarkan usaha baru**. Centang contoh jika ingin mencoba data demo. Untuk usaha kosong, buat kontak dan produk dari modul operasional. Klik nama usaha untuk cadangan, pemulihan, undangan melalui pembuatan akun staf, dan logout. Akun staf memiliki login tersendiri. Kirim kredensial staf secara pribadi.
 
-Untuk pengembangan dengan hot reload, jalankan `ORIGIN=http://127.0.0.1:5173 npm start` di terminal pertama lalu `npm run dev` di terminal kedua. Buka http://127.0.0.1:5173. Gunakan database pengembangan terpisah. Jangan paparkan Vite ke jaringan publik.
+Untuk pengembangan dengan hot reload, jalankan `npx wrangler dev --var ORIGIN:http://127.0.0.1:5173 --infer-origin-from-routes=false` di terminal pertama lalu `npm run dev` di terminal kedua. Buka http://127.0.0.1:5173. Data lokal tersimpan di `.wrangler/` dan terpisah dari data hasil deploy. Jangan paparkan Vite ke jaringan publik.
 
 ## Penyimpanan dan akses
 
-- DB_PATH default lajur.sqlite. Untuk hosting, arahkan ke direktori privat persisten di luar direktori web. Simpan cadangan SQLite konsisten dengan SQLite backup API atau hentikan server sebelum menyalin database beserta berkas pendampingnya. Ekspor JSON hanya memuat dokumen usaha. Login, sesi, dan audit tidak ikut.
-- HOST default 127.0.0.1, PORT default 3000. ORIGIN harus persis sesuai skema, domain dan port yang digunakan browser tanpa garis miring terakhir. Untuk domain sendiri gunakan reverse proxy HTTPS, misalnya ORIGIN=https://erp.example.com dan TZ=Asia/Jakarta. Cookie sesi berlaku 24 jam.
+- Data usaha tersimpan di SQLite milik masing-masing Durable Object. Akun dan sesi tersimpan di Durable Object global. Cadangan utama adalah ekspor JSON. Ekspor JSON hanya memuat dokumen usaha. Login, sesi, dan audit tidak ikut.
+- Atur nilai di `vars` pada `wrangler.jsonc`. ORIGIN harus persis sesuai skema, domain dan port yang digunakan browser, tanpa garis miring terakhir. Untuk produksi ganti ORIGIN ke domain HTTPS, misalnya ORIGIN=https://erp.example.com. TZ menentukan tanggal transaksi, default Asia/Jakarta. Cookie sesi berlaku 24 jam.
 - Pemilik dapat menambah atau mencabut staf, mengganti nama dan memulihkan seluruh data. Staf dapat membaca semua data operasional dan keuangan serta mencatat transaksi. Setiap akun hanya terhubung ke satu usaha. Tidak ada verifikasi email, reset kata sandi, MFA, atau izin granular per modul. Registrasi terbuka. Batasi akses jaringan sebelum memakai data sensitif.
 - Dari versi lama, ekspor JSON lalu pilih Pulihkan cadangan pada akun pemilik. Jika origin dan profil browser sama, tombol impor lokal tersedia. Pemulihan mengganti data usaha untuk semua staf. Data browser lama tidak dihapus otomatis.
-- GET /api/session membaca data dan revisi. POST /api/command memproses aksi di server dengan transaksi SQLite dan pemeriksaan revisi. Jika data berubah di perangkat lain, muat ulang sebelum mengulangi perubahan. Tidak ada sinkronisasi real-time. Penyimpanan berupa satu dokumen JSON per usaha dengan tabel akun, usaha, sesi dan audit terpisah. Cocok untuk volume kecil.
+- GET /api/session membaca data dan revisi. POST /api/command memproses aksi di Durable Object usaha dengan transaksi dan pemeriksaan revisi. Jika data berubah di perangkat lain, muat ulang sebelum mengulangi perubahan. Tidak ada sinkronisasi real-time. Penyimpanan berupa satu dokumen JSON per usaha. Cocok untuk volume kecil.
 - Ctrl+K membuka menu. Seret batas sidebar untuk mengatur lebar. Klik dua kali untuk mengatur ulang.
 
 ## Empat belas tampilan

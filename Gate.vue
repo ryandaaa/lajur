@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import { session, load, api } from './state';
+import { Check } from 'lucide-vue-next';
 import App from './App.vue';
 const register = ref(false),
   pending = ref(true),
@@ -19,8 +20,12 @@ onMounted(async () => {
   }
 });
 async function submit() {
-  pending.value = true;
   error.value = '';
+  if (register.value && !name.value.trim()) {
+    error.value = 'Isi nama usaha.';
+    return;
+  }
+  pending.value = true;
   try {
     await api(register.value ? 'register' : 'login', {
       email: email.value,
@@ -40,7 +45,7 @@ async function submit() {
 <template>
   <App v-if="session" />
   <div v-else class="shell gate">
-    <form class="pad stack" @submit.prevent="submit">
+    <form class="pad stack" novalidate @submit.prevent="submit">
       <div class="brand" style="display: flex; gap: 10px">
         <img src="/l.svg" width="26" /> Lajur
       </div>
@@ -65,13 +70,14 @@ async function submit() {
           placeholder="Minimal 12 karakter"
           required
       /></label>
-      <label v-if="register"
-        ><input style="width: auto" type="checkbox" v-model="demo" /> Mulai
-        dengan contoh Toko Sinar Jaya</label
-      >
+      <label class="check">
+        <input v-model="demo" type="checkbox" class="sr-only" />
+        <span class="box" aria-hidden="true"><Check v-if="demo" /></span>
+        <span>Mulai dengan contoh Toko Sinar Jaya</span>
+      </label>
       <p v-if="error" role="alert" class="warning">{{ error }}</p>
       <button class="primary" :disabled="pending">
-        {{ pending ? 'Menghubungkan…' : register ? 'Buat akun' : 'Masuk' }}
+        {{ pending ? 'Memproses' : register ? 'Buat akun' : 'Masuk' }}
       </button>
       <button
         type="button"
