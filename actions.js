@@ -1,8 +1,8 @@
-import { ref } from 'vue'
-import { day, shift, uid, log, post, order, pay, fulfill, rp } from './model'
-import { save, db } from './state'
-import { notify, go, toast } from './ui'
-export const modal = ref(null)
+import { ref } from 'vue';
+import { shift } from './model';
+import { save, db } from './state';
+import { notify, go, toast } from './ui';
+export const modal = ref(null);
 export function form(
   title,
   fields,
@@ -24,17 +24,17 @@ export function form(
         value ?? (Array.isArray(type) ? type[0]?.[0] : ''),
       ]),
     ),
-  }
+  };
 }
-export function commit() {
-  const m = modal.value
-  if (save((d) => m.submit(d, m.values, m.lines))) {
-    modal.value = null
-    notify('Perubahan disimpan')
-  } else m.error = toast.value
+export async function commit() {
+  const m = modal.value;
+  if (await save({ ...m.submit, v: m.values, lines: m.lines })) {
+    modal.value = null;
+    notify('Perubahan disimpan');
+  } else m.error = toast.value;
 }
 export function contact(buy, p) {
-  const label = buy ? 'pemasok' : 'pelanggan'
+  const label = buy ? 'pemasok' : 'pelanggan';
   form(
     (p ? 'Edit ' : 'Tambah ') + label,
     {
@@ -43,17 +43,8 @@ export function contact(buy, p) {
       contact: ['Kontak', 'optional', p?.contact],
       ...(buy ? { lead: ['Waktu pasok (hari)', 'number', p?.lead ?? 2] } : {}),
     },
-    (d, v) => {
-      const record = { ...v, buy, id: p?.id || uid() }
-      if (p)
-        Object.assign(
-          d.people.find((x) => x.id === p.id),
-          record,
-        )
-      else d.people.unshift(record)
-      log(d, 'Data ' + label, record.name)
-    },
-  )
+    { op: 'contact', buy, id: p?.id },
+  );
 }
 export function product(p) {
   form(
@@ -73,35 +64,22 @@ export function product(p) {
         p?.vendor,
       ],
     },
-    (d, v) => {
-      const record = { ...v, id: p?.id || uid() }
-      if (p)
-        Object.assign(
-          d.products.find((x) => x.id === p.id),
-          record,
-        )
-      else d.products.unshift(record)
-      log(d, 'Data produk', v.name, {
-        product: record.id,
-        before: p?.stock ?? 0,
-        after: v.stock,
-      })
-    },
-  )
+    { op: 'product', id: p?.id },
+  );
 }
 export function newOrder(buy, p = null, party = null) {
-  const people = db.people.filter((x) => x.buy === buy)
+  const people = db.people.filter((x) => x.buy === buy);
   if (!people.length) {
-    go(buy ? 9 : 8)
-    contact(buy)
-    return
+    go(buy ? 9 : 8);
+    contact(buy);
+    return;
   }
   if (!db.products.length) {
-    go(7)
-    product()
-    return
+    go(7);
+    product();
+    return;
   }
-  const item = p || db.products[0]
+  const item = p || db.products[0];
   form(
     buy ? 'Pesanan pembelian' : 'Pesanan penjualan',
     {
@@ -112,7 +90,7 @@ export function newOrder(buy, p = null, party = null) {
       ],
       due: [buy ? 'Rencana penerimaan' : 'Jatuh tempo', 'date', shift(7)],
     },
-    (d, v, lines) => order(d, buy, v.party, lines, v.due),
+    { op: 'order', buy },
     'Buat pesanan',
     [
       {
@@ -122,7 +100,7 @@ export function newOrder(buy, p = null, party = null) {
       },
     ],
     buy,
-  )
+  );
 }
 export function payment(o) {
   form(
@@ -131,10 +109,10 @@ export function payment(o) {
       account: ['Akun', db.accounts.map((s) => [s, s])],
       sum: ['Nominal (Rp)', 'number', o.total - o.paid],
     },
-    (d, v) => pay(d, o.id, v.sum, v.account),
-  )
+    { op: 'payment', id: o.id },
+  );
 }
-export function deliver(o) {
+export async function deliver(o) {
   if (
     confirm(
       (o.buy ? 'Terima barang dan tambah' : 'Kirim pesanan dan kurangi') +
@@ -142,12 +120,12 @@ export function deliver(o) {
         o.id +
         '?',
     ) &&
-    save((d) => fulfill(d, o.id))
+    (await save({ op: 'deliver', id: o.id }))
   )
-    notify('Stok diperbarui')
+    notify('Stok diperbarui');
 }
 export function cash(account, transfer = false) {
-  const list = db.accounts.filter((x) => x !== account)
+  const list = db.accounts.filter((x) => x !== account);
   form(
     transfer ? 'Transfer dari ' + account : 'Transaksi · ' + account,
     {
@@ -162,16 +140,6 @@ export function cash(account, transfer = false) {
       title: ['Keterangan', 'text'],
       sum: ['Nominal (Rp)', 'number'],
     },
-    (d, v) => {
-      if (transfer) post(d, v.type, v.sum, v.title, 'Transfer')
-      post(
-        d,
-        account,
-        !transfer && ['Penjualan', 'Modal'].includes(v.type) ? v.sum : -v.sum,
-        v.title,
-        transfer ? 'Transfer' : v.type,
-      )
-      log(d, transfer ? 'Transfer' : v.type, v.title, { value: v.sum })
-    },
-  )
+    { op: transfer ? 'transfer' : 'cash', account },
+  );
 }

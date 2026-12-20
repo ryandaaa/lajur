@@ -15,13 +15,7 @@ const q = ref(''),
 const board = ref(n === 5);
 const stage = (o) => (o.done ? 3 : o.stage || 0);
 function advance(o) {
-  save((d) => {
-    const item = d.orders.find((x) => x.id === o.id);
-    item.stage = stage(item) + 1;
-    log(d, item.stage === 1 ? 'Diproses' : 'Siap kirim', item.id, {
-      order: item.id,
-    });
-  });
+  save({ op: 'advance', id: o.id });
 }
 const options = stock
   ? ['Semua produk', 'Stok kritis']
@@ -78,21 +72,14 @@ watch(
     }
   },
 );
-function adjust(p, e) {
+async function adjust(p, e) {
   const v = e.target.valueAsNumber;
   if (
     !Number.isSafeInteger(v) ||
     v < 0 ||
     v > 1e9 ||
     v === p.stock ||
-    !save((d) => {
-      d.products.find((x) => x.id === p.id).stock = v;
-      log(d, 'Penyesuaian stok', p.name, {
-        product: p.id,
-        before: p.stock,
-        after: v,
-      });
-    })
+    !(await save({ op: 'adjust', id: p.id, v: { stock: v } }))
   )
     e.target.value = p.stock;
   else notify('Stok diperbarui');

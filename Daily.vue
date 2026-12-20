@@ -41,11 +41,7 @@ function add() {
       date: ['Tanggal', 'date', date.value],
       time: ['Jam', 'time', '09:00'],
     },
-    (d, v) => {
-      d.appointments.push({ ...v, id: uid() });
-      log(d, 'Agenda dibuat', v.title);
-      date.value = v.date;
-    },
+    { op: 'appointment' },
   );
 }
 const events = computed(() =>

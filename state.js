@@ -1,44 +1,63 @@
-import { computed, reactive, ref } from 'vue'
-import { demo, day, validate } from './model'
-import { notify } from './ui'
-const key = 'lajur-v1'
-let snapshot = localStorage.getItem(key)
-export const db = reactive(snapshot ? JSON.parse(snapshot) : demo())
-if (!snapshot) {
-  try {
-    const initial = JSON.stringify(db)
-    localStorage.setItem(key, initial)
-    snapshot = initial
-  } catch {
-    notify('Tidak bisa menyimpan data di browser ini.')
-  }
+import { computed, reactive, ref } from 'vue';
+import { empty, day } from './model';
+import { notify } from './ui';
+export const db = reactive(empty('')),
+  session = ref(null),
+  company = computed(() => db.name),
+  busy = ref(false),
+  tick = ref(0);
+export async function api(path, data) {
+  const r = await fetch(
+    '/api/' + path,
+    data
+      ? {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data),
+        }
+      : {},
+  );
+  if (r.status === 401 && session.value) location.reload();
+  if (!r.headers.get('content-type')?.includes('application/json'))
+    throw Error('Server Lajur belum terhubung.');
+  const result = await r.json();
+  if (!r.ok) throw Error(result.error);
+  return result;
 }
-export const company = computed(() => db.name),
-  tick = ref(0)
-export function save(fn) {
-  const copy = JSON.parse(JSON.stringify(db))
+export async function load() {
+  const { data, ...user } = await api('session');
+  Object.assign(db, data);
+  session.value = user;
+}
+export async function save(cmd) {
+  if (busy.value) {
+    notify('Sedang menyimpan');
+    return false;
+  }
+  busy.value = true;
   try {
-    if (localStorage.getItem(key) !== snapshot)
-      throw Error('Data di tab lain berubah. Muat ulang halaman.')
-    fn(copy)
-    validate(copy)
-    const raw = JSON.stringify(copy)
-    localStorage.setItem(key, raw)
-    snapshot = raw
-    Object.assign(db, copy)
-    tick.value++
-    return true
+    const { data, rev } = await api('command', {
+      ...cmd,
+      business: session.value.business,
+      rev: session.value.rev,
+    });
+    Object.assign(db, data);
+    session.value.rev = rev;
+    tick.value++;
+    return true;
   } catch (e) {
-    notify(e.message)
-    return false
+    notify(e.message);
+    return false;
+  } finally {
+    busy.value = false;
   }
 }
 export const person = (id) =>
-  db.people.find((x) => x.id === id)?.name || 'Tanpa kontak'
-export const low = computed(() => db.products.filter((p) => p.stock <= p.min))
+  db.people.find((x) => x.id === id)?.name || 'Tanpa kontak';
+export const low = computed(() => db.products.filter((p) => p.stock <= p.min));
 export const late = computed(() =>
   db.orders.filter((o) => !o.buy && o.total > o.paid && o.due < day()),
-)
+);
 export const tasks = computed(() =>
   [
     ...late.value.map((o) => ({
@@ -72,8 +91,12 @@ export const tasks = computed(() =>
         info: b.account + ' · ' + b.title,
         target: 12,
       })),
-  ].map((t) => ({ ...t, ...db.tasks[t.id] })),
-)
+  ].map((t) => ({
+    ...t,
+    until: db.tasks[t.id]?.until,
+    mine: db.tasks[t.id]?.assigned === session.value?.email,
+  })),
+);
 export const count = computed(
   () => tasks.value.filter((t) => !t.until || t.until <= day()).length,
-)
+);

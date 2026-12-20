@@ -25,7 +25,7 @@ import {
 } from './ui';
 import Workspace from './Workspace.vue';
 import Account from './Account.vue';
-import { company, count, db } from './state';
+import { company, count, db, session } from './state';
 const palette = ref(),
   settings = ref(),
   q = ref(''),
@@ -140,7 +140,7 @@ window.onkeydown = (e) => {
       <footer class="row">
         <button @click="settings.showModal()" title="Pengaturan">
           <span class="avatar"></span
-          ><b>{{ db.example ? 'Dina Putri' : 'Pemilik' }}</b></button
+          ><b>{{ session.owner ? 'Pemilik' : 'Staf' }}</b></button
         ><button @click="prefs.dark = !prefs.dark" title="Ganti tema">
           <Sun v-if="prefs.dark" /><Moon v-else />
         </button>

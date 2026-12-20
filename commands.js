@@ -9,7 +9,7 @@ import {
   log,
 } from './model.js';
 
-export function applyCommand(d, cmd, owner) {
+export function applyCommand(d, cmd, owner, actor) {
   const { op, id, v = {}, buy, lines, account } = cmd;
   const assert = (ok) => {
     if (!ok) throw Error('Perintah atau data tidak valid');
@@ -144,7 +144,10 @@ export function applyCommand(d, cmd, owner) {
           (x) => x.id === id || 'work' + x.id === id,
         ),
       );
-      d.tasks[id] = { ...d.tasks[id], ...v };
+      d.tasks[id] ??= {};
+      if (v.until !== undefined) d.tasks[id].until = v.until;
+      if (typeof v.mine === 'boolean')
+        d.tasks[id].assigned = v.mine ? actor : '';
       break;
     case 'remind':
       find(d.orders);

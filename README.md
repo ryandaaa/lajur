@@ -1,26 +1,30 @@
 # Lajur
 
-Workspace operasional UMKM berbahasa Indonesia. Vue 3, Vite, dan Onest lokal. Aplikasi statis satu pengguna. Data tersimpan dalam localStorage per origin dan profil browser.
+Workspace UMKM berbahasa Indonesia. Vue 3 dan Vite untuk antarmuka, API HTTP Node.js 24 dan SQLite untuk penyimpanan server. Jalankan satu instance dengan disk persisten. Paket statis M7 dan Cloudflare Pages saja tidak dapat menjalankan versi ini.
 
 ## Menjalankan
 
-Gunakan Node 22.12+ atau 24 dan npm.
+Gunakan Node.js 24 dan npm. Dari direktori proyek jalankan
 
 ```sh
 npm ci
 npm test
-npm run dev
+npm run build
+npm start
 ```
 
-Untuk produksi jalankan `npm run build`, lalu layani isi `dist/` melalui HTTPS. Gunakan `npm run preview` untuk pemeriksaan lokal. Cloudflare Pages menggunakan perintah build yang sama dan direktori keluaran `dist`. Hindari membuka index.html lewat file://.
+Buka http://localhost:3000 persis seperti itu. Pilih **Daftarkan usaha baru**. Centang contoh jika ingin mencoba data demo. Untuk usaha kosong, buat kontak dan produk dari modul operasional. Klik nama usaha untuk cadangan, pemulihan, undangan melalui pembuatan akun staf, dan logout. Akun staf memiliki login tersendiri. Kirim kredensial staf secara pribadi.
 
-## Mulai bekerja
+Untuk pengembangan dengan hot reload, jalankan `ORIGIN=http://127.0.0.1:5173 npm start` di terminal pertama lalu `npm run dev` di terminal kedua. Buka http://127.0.0.1:5173. Gunakan database pengembangan terpisah. Jangan paparkan Vite ke jaringan publik.
 
-- Mulai dalam mode demo. Klik nama toko untuk mengunduh cadangan JSON, memulihkan cadangan, atau memasukkan nama usaha dan memilih **Mulai kosong dengan nama ini**. Reset dan pemulihan mengganti seluruh data setelah konfirmasi.
-- Buat pelanggan, pemasok dan produk. Stok dihitung dalam unit bulat per SKU. Catat saldo awal lewat Kas & bank sebagai Modal.
-- Buat pesanan dari Penjualan atau Pembelian. Pengiriman dan penerimaan mengubah stok sekali. Pembayaran sebagian atau penuh mengubah kas. Harga pokok disalin dari produk ketika pesanan dibuat.
-- Gunakan Ctrl+K untuk membuka menu. Klik tab untuk berpindah. Geser pemisah sidebar atau gunakan tombol panah saat pemisah terfokus. Klik dua kali untuk kembali ke lebar awal.
-- Gunakan satu tab browser untuk perubahan. Tab dokumen di dalam Lajur berbagi data. Jika tab browser lain mengubah data, muat ulang untuk melihat versi baru.
+## Penyimpanan dan akses
+
+- DB_PATH default lajur.sqlite. Untuk hosting, arahkan ke direktori privat persisten di luar direktori web. Simpan cadangan SQLite konsisten dengan SQLite backup API atau hentikan server sebelum menyalin database beserta berkas pendampingnya. Ekspor JSON hanya memuat dokumen usaha. Login, sesi, dan audit tidak ikut.
+- HOST default 127.0.0.1, PORT default 3000. ORIGIN harus persis sesuai skema, domain dan port yang digunakan browser tanpa garis miring terakhir. Untuk domain sendiri gunakan reverse proxy HTTPS, misalnya ORIGIN=https://erp.example.com dan TZ=Asia/Jakarta. Cookie sesi berlaku 24 jam.
+- Pemilik dapat menambah atau mencabut staf, mengganti nama dan memulihkan seluruh data. Staf dapat membaca semua data operasional dan keuangan serta mencatat transaksi. Setiap akun hanya terhubung ke satu usaha. Tidak ada verifikasi email, reset kata sandi, MFA, atau izin granular per modul. Registrasi terbuka. Batasi akses jaringan sebelum memakai data sensitif.
+- Dari versi lama, ekspor JSON lalu pilih Pulihkan cadangan pada akun pemilik. Jika origin dan profil browser sama, tombol impor lokal tersedia. Pemulihan mengganti data usaha untuk semua staf. Data browser lama tidak dihapus otomatis.
+- GET /api/session membaca data dan revisi. POST /api/command memproses aksi di server dengan transaksi SQLite dan pemeriksaan revisi. Jika data berubah di perangkat lain, muat ulang sebelum mengulangi perubahan. Tidak ada sinkronisasi real-time. Penyimpanan berupa satu dokumen JSON per usaha dengan tabel akun, usaha, sesi dan audit terpisah. Cocok untuk volume kecil.
+- Ctrl+K membuka menu. Seret batas sidebar untuk mengatur lebar. Klik dua kali untuk mengatur ulang.
 
 ## Empat belas tampilan
 
@@ -35,7 +39,5 @@ Kotak masuk mendukung pengambilan dan penundaan tugas. Pengingat disalin ke clip
 
 ## Batas penggunaan
 
-- Tidak ada sinkronisasi cloud, login, otorisasi staf, enkripsi penyimpanan, atau koneksi bank. Siapa pun dengan akses ke profil browser dapat membuka data. Cadangan JSON berupa teks biasa. Gunakan perangkat tepercaya. Menghapus data situs dapat menghapus seluruh catatan. Simpan cadangan rutin di lokasi privat.
 - Buku besar menampilkan jurnal kas dengan saldo berjalan. Proyeksi menghitung dua skenario pelunasan tagihan untuk keseluruhan usaha. Bukan sistem akuntansi berpasangan. Tidak ada pajak otomatis, retur, koreksi transaksi yang sudah dibukukan, atau valuasi FIFO. Gunakan sebagai prototipe operasional, bukan sumber tunggal pelaporan resmi.
 - Laba rugi kas menghitung penerimaan penjualan dikurangi pembelian dan beban saat dibayar. Laba kotor pesanan hanya memasukkan barang terkirim. Piutang, utang dan persediaan menampilkan posisi terkini.
-- Jika aplikasi perlu digunakan bersama, tambahkan layanan autentikasi, otorisasi per usaha, database transaksional, kontrol konkurensi dan pemulihan cadangan di server terlebih dahulu.

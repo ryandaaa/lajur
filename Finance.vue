@@ -38,11 +38,7 @@ const invoice = computed(() =>
   db.orders.find((o) => o.id === item.value?.order),
 );
 function addAccount() {
-  form('Akun baru', { name: ['Nama akun', 'text'] }, (d, v) => {
-    if (d.accounts.includes(v.name)) throw Error('Akun sudah ada');
-    d.accounts.push(v.name);
-    acct.value = v.name;
-  });
+  form('Akun baru', { name: ['Nama akun', 'text'] }, { op: 'account' });
 }
 function mutation() {
   form(
@@ -60,20 +56,7 @@ function mutation() {
       ],
       sum: ['Nominal', 'number'],
     },
-    (d, v) => {
-      if (!v.sum) throw Error('Isi nominal');
-      bank.value = uid();
-      d.bank.unshift({
-        id: bank.value,
-        date: v.date,
-        title: v.title,
-        value: v.sum * (v.direction === 'in' ? 1 : -1),
-        account: v.account,
-        match: '',
-      });
-      log(d, 'Mutasi bank masuk', v.title);
-      mode.value = false;
-    },
+    { op: 'bank' },
   );
 }
 const bankRows = computed(() =>
@@ -102,13 +85,12 @@ const picked = computed(() =>
   candidates.value.find((e) => e.id === entry.value),
 );
 watch(active, () => (entry.value = ''));
-function match() {
+async function match() {
   if (
-    save((d) => {
-      if (mode.value) {
-        d.bank.find((x) => x.id === active.value.id).match = '';
-        log(d, 'Pencocokan dibatalkan', active.value.title);
-      } else reconcile(d, active.value.id, entry.value);
+    await save({
+      op: mode.value ? 'unmatch' : 'match',
+      id: active.value.id,
+      v: { entry: entry.value },
     })
   ) {
     notify('Rekonsiliasi diperbarui');

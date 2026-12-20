@@ -213,7 +213,7 @@ export function start(file, origin) {
         );
         let data;
         try {
-          data = applyCommand(JSON.parse(row.data), body, owner);
+          data = applyCommand(JSON.parse(row.data), body, owner, email);
         } catch {
           check(false, 422, 'Periksa nominal, stok, dan kelengkapan data.');
         }

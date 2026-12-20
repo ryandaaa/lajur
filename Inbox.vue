@@ -46,11 +46,9 @@ function change(delta) {
     ],
   );
 }
-function set(values) {
-  save(
-    (d) => (d.tasks[task.value.id] = { ...d.tasks[task.value.id], ...values }),
-  );
-  notify('Tugas diperbarui');
+async function set(values) {
+  if (await save({ op: 'task', id: task.value.id, v: values }))
+    notify('Tugas diperbarui');
 }
 function remind() {
   const x = o.value;
@@ -67,7 +65,7 @@ function remind() {
   navigator.clipboard
     .writeText(s)
     .then(() => {
-      save((d) => log(d, 'Pengingat disalin', x.id, { order: x.id }));
+      save({ op: 'remind', id: x.id });
       notify('Teks disalin. Kirim lewat aplikasi pesan.');
     })
     .catch(() => prompt('Salin pengingat', s));
